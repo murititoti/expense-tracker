@@ -50,7 +50,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon
       - name: Rename APK
         run: mv android/app/build/outputs/apk/debug/app-debug.apk expense-tracker.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: expense-tracker-android
           path: expense-tracker.apk

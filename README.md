@@ -71,7 +71,7 @@
 ## Getting started
 
 ```bash
-git clone https://github.com/<your-username>/expense-tracker.git
+git clone https://github.com/murititoti/expense-tracker.git
 cd expense-tracker
 npm install        # also bundles the offline OCR engine
 npm test           # 44 unit tests

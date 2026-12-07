@@ -1,0 +1,37 @@
+{
+  "name": "expense-tracker",
+  "version": "1.0.0",
+  "description": "Mobile expense tracker for Android and iOS that scans receipts and bank statements on-device and categorizes spending automatically.",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/copy-ocr.js",
+    "test": "node --test tests/",
+    "serve": "npx --yes serve www",
+    "sync": "npx cap sync",
+    "android": "npx cap sync android && npx cap open android",
+    "ios": "npx cap sync ios && npx cap open ios"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/ron": "^1.0.0",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  },
+  "overrides": {
+    "tar": "^8.1.4"
+  }
+}

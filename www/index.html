@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Only the app's own files may run or be loaded: no inline scripts, no remote code, no network calls. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Expense tracker that scans receipts and bank statements on-device.">
+  <meta name="theme-color" content="#4f6bff">
+  <meta name="color-scheme" content="light dark">
+  <title>Expense Tracker</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="icons/icon.svg" alt="" width="34" height="34">
+      <span>Expense Tracker</span>
+    </div>
+    <div class="controls">
+      <button id="prevMonth" class="icon-btn" type="button" aria-label="Previous month">&#8249;</button>
+      <input type="month" id="monthPicker" aria-label="Selected month">
+      <button id="nextMonth" class="icon-btn" type="button" aria-label="Next month">&#8250;</button>
+      <select id="currency" aria-label="Currency">
+        <option value="RON">RON</option>
+        <option value="EUR">EUR</option>
+        <option value="USD">USD</option>
+        <option value="GBP">GBP</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="demo-banner" role="status" hidden>
+    <span>You're looking at <strong>demo data</strong>.</span>
+    <button type="button" id="demoBannerClear">Clear it &amp; start fresh</button>
+  </div>
+
+  <main class="layout">
+    <section class="card form-card" aria-labelledby="formTitle">
+      <div class="auto-add">
+        <label class="scan-btn primary-scan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span><strong>Scan receipt</strong><small>or bank app screenshot</small></span>
+          <input type="file" id="scanInput" accept="image/*" multiple>
+        </label>
+        <label class="scan-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-5 9 5M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><strong>Import bank statement</strong><small>CSV export from your bank</small></span>
+          <input type="file" id="bankCsvInput" accept=".csv,text/csv,text/plain">
+        </label>
+        <p class="privacy-note">Processed on your device. Nothing is uploaded.</p>
+      </div>
+      <div class="divider"><span>or add manually</span></div>
+      <h2 id="formTitle">Add expense</h2>
+      <form id="expenseForm" novalidate>
+        <label>Description
+          <input id="description" maxlength="80" placeholder="e.g. Weekly groceries" autocomplete="off">
+        </label>
+        <div class="row">
+          <label>Amount
+            <input id="amount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+          <label>Date
+            <input id="date" type="date">
+          </label>
+        </div>
+        <label>Category
+          <select id="category"></select>
+        </label>
+        <p class="error" id="formError" role="alert"></p>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="submitBtn">Add expense</button>
+          <button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card budget-card" aria-labelledby="budgetTitle">
+      <div class="card-head">
+        <h2 id="budgetTitle">Monthly budgets</h2>
+        <button type="button" class="link-btn" id="editBudgets">Edit</button>
+      </div>
+      <p id="budgetSummary" class="budget-summary"></p>
+      <div id="budgetList" class="budget-list"></div>
+    </section>
+
+    <section class="stats" id="stats" aria-label="Monthly summary">
+      <div class="stat card"><span class="stat-label">Spent this month</span><span class="stat-value" id="statTotal">–</span><span class="stat-sub" id="statDelta"></span></div>
+      <div class="stat card"><span class="stat-label">Transactions</span><span class="stat-value" id="statCount">–</span><span class="stat-sub" id="statLargest"></span></div>
+      <div class="stat card"><span class="stat-label">Daily average</span><span class="stat-value" id="statAvg">–</span><span class="stat-sub" id="statDays"></span></div>
+      <div class="stat card"><span class="stat-label">Top category</span><span class="stat-value" id="statTop">–</span><span class="stat-sub" id="statTopShare"></span></div>
+    </section>
+
+    <section class="card chart-card donut-card">
+      <h2>By category</h2>
+      <div class="donut-wrap">
+        <svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Spending by category"></svg>
+        <ul id="legend" class="legend"></ul>
+      </div>
+    </section>
+
+    <section class="card chart-card bars-card">
+      <h2>Last 6 months</h2>
+      <svg id="bars" viewBox="0 0 340 170" role="img" aria-label="Monthly spending, last six months"></svg>
+    </section>
+
+    <section class="card list-card">
+      <div class="list-header">
+        <h2>Transactions</h2>
+        <div class="filters">
+          <input id="search" type="search" placeholder="Search…" aria-label="Search transactions">
+          <select id="filterCategory" aria-label="Filter by category"></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th class="actions-col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="empty" hidden>No expenses here yet. Add one, or load the demo data below.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <h2 class="footer-title">Your data</h2>
+    <p class="muted small footer-note">Stored only on this device.</p>
+    <div class="footer-actions">
+      <button type="button" class="btn ghost" id="exportCsv" title="Download all expenses as a CSV file">Export backup</button>
+      <label class="btn ghost file-btn" title="Add expenses from a backup CSV">Restore backup<input type="file" id="importCsv" accept=".csv,text/csv"></label>
+      <button type="button" class="btn ghost" id="loadDemo">Load demo data</button>
+      <button type="button" class="btn danger" id="startOver" title="Erase everything and start fresh">Start over</button>
+    </div>
+  </footer>
+
+  <dialog id="budgetDialog" aria-labelledby="budgetDialogTitle">
+    <form id="budgetForm" novalidate>
+      <h2 id="budgetDialogTitle">Monthly budgets</h2>
+      <p class="muted small">Monthly limit per category, in <strong id="budgetCurrency">RON</strong>. Leave a field empty for no limit.</p>
+      <div id="budgetFields" class="budget-fields"></div>
+      <p class="error" id="budgetError" role="alert"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">Save budgets</button>
+        <button type="button" class="btn ghost" id="budgetCancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="scanDialog" class="scan-dialog" aria-labelledby="scanTitle">
+    <div class="scan-head">
+      <div>
+        <h2 id="scanTitle">Review expenses</h2>
+        <p id="scanSource" class="muted small"></p>
+      </div>
+      <label id="scanModeWrap" class="scan-mode" hidden>Read as
+        <select id="scanMode">
+          <option value="receipt">Receipt</option>
+          <option value="bank">Bank list</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="scanBusy" class="scan-busy" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="scanBusyLabel">Reading…</p>
+      <div class="meter"><span id="scanProgress"></span></div>
+    </div>
+
+    <div id="scanRows" class="scan-rows"></div>
+
+    <details id="scanTextWrap" class="scan-text" hidden>
+      <summary>Recognized text</summary>
+      <pre id="scanText"></pre>
+    </details>
+
+    <div class="form-actions scan-actions">
+      <button type="button" class="btn primary" id="scanSave" disabled>Add expenses</button>
+      <button type="button" class="btn ghost" id="scanCancel">Cancel</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/lib.js"></script>
+  <script src="js/parsers.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
